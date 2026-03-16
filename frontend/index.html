@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NexusSearch — Buscador con IA</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #fff; color: #202124; }
+
+  /* PÁGINA DE INICIO */
+  .home { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
+  .logo { font-size: 5rem; font-weight: 900; margin-bottom: 24px; letter-spacing: -2px; }
+  .logo .n { color: #4285f4; }
+  .logo .e1 { color: #ea4335; }
+  .logo .x { color: #fbbc04; }
+  .logo .u { color: #4285f4; }
+  .logo .s { color: #34a853; }
+  .logo .e2 { color: #ea4335; }
+  .logo .ai { color: #9c27b0; font-size: 1.5rem; vertical-align: super; }
+  .search-box { width: 100%; max-width: 580px; position: relative; margin-bottom: 24px; }
+  .search-input { width: 100%; padding: 14px 52px 14px 20px; border: 1px solid #dfe1e5; border-radius: 24px; font-size: 1rem; outline: none; box-shadow: 0 1px 6px rgba(32,33,36,.12); transition: box-shadow 0.2s; }
+  .search-input:hover, .search-input:focus { box-shadow: 0 1px 6px rgba(32,33,36,.28); border-color: rgba(223,225,229,0); }
+  .search-icon { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 1.2rem; cursor: pointer; color: #4285f4; }
+  .search-btns { display: flex; gap: 10px; }
+  .btn-search { background: #f8f9fa; border: 1px solid #f8f9fa; color: #3c4043; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-size: 0.9rem; transition: all 0.2s; }
+  .btn-search:hover { border-color: #dadce0; box-shadow: 0 1px 1px rgba(0,0,0,.1); }
+  .stats-home { color: #70757a; font-size: 0.8rem; margin-top: 20px; }
+
+  /* PÁGINA DE RESULTADOS */
+  .results-page { display: none; }
+  .results-header { border-bottom: 1px solid #e8eaed; padding: 14px 24px; display: flex; align-items: center; gap: 24px; position: sticky; top: 0; background: #fff; z-index: 100; }
+  .results-logo { font-size: 1.8rem; font-weight: 900; cursor: pointer; letter-spacing: -1px; }
+  .results-logo .n { color: #4285f4; }
+  .results-logo .e1 { color: #ea4335; }
+  .results-logo .x { color: #fbbc04; }
+  .results-logo .u { color: #4285f4; }
+  .results-logo .s { color: #34a853; }
+  .results-logo .ai { color: #9c27b0; font-size: 0.7rem; vertical-align: super; }
+  .results-search { flex: 1; max-width: 580px; }
+  .results-search input { width: 100%; padding: 10px 16px; border: 1px solid #dfe1e5; border-radius: 24px; font-size: 0.95rem; outline: none; }
+  .results-search input:focus { box-shadow: 0 1px 6px rgba(32,33,36,.28); }
+  .results-body { max-width: 760px; padding: 20px 24px; margin-left: 160px; }
+  @media(max-width:768px) { .results-body { margin-left: 0; } }
+  .results-count { color: #70757a; font-size: 0.85rem; margin-bottom: 20px; }
+
+  /* AI ANSWER */
+  .ai-box { background: linear-gradient(135deg, #f0f4ff, #f5f0ff); border: 1px solid #c5cae9; border-radius: 12px; padding: 20px; margin-bottom: 24px; position: relative; }
+  .ai-badge { display: inline-flex; align-items: center; gap: 6px; background: #7c4dff; color: #fff; padding: 3px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; margin-bottom: 10px; }
+  .ai-text { color: #202124; font-size: 0.95rem; line-height: 1.6; }
+
+  /* RESULTADO */
+  .result { margin-bottom: 28px; }
+  .result-url { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .result-favicon { width: 16px; height: 16px; border-radius: 50%; background: #e8eaed; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; }
+  .result-domain { color: #202124; font-size: 0.85rem; }
+  .result-path { color: #70757a; font-size: 0.85rem; }
+  .result-title { color: #1a0dab; font-size: 1.1rem; font-weight: normal; cursor: pointer; text-decoration: none; display: block; margin-bottom: 4px; line-height: 1.3; }
+  .result-title:hover { text-decoration: underline; }
+  .result-desc { color: #4d5156; font-size: 0.875rem; line-height: 1.58; }
+  .result-desc mark { background: none; color: #202124; font-weight: 600; }
+
+  /* LOADING */
+  .loading { display: none; text-align: center; padding: 60px; color: #70757a; }
+  .spinner { width: 40px; height: 40px; border: 3px solid #f3f3f3; border-top: 3px solid #4285f4; border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 16px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* TABS */
+  .tabs { display: flex; gap: 4px; margin-bottom: 20px; border-bottom: 2px solid transparent; }
+  .tab { padding: 10px 16px; color: #70757a; cursor: pointer; font-size: 0.875rem; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+  .tab.active { color: #1a73e8; border-bottom-color: #1a73e8; }
+  .tab:hover { color: #202124; background: #f8f9fa; border-radius: 4px 4px 0 0; }
+
+  /* INDEX PANEL */
+  .index-panel { position: fixed; bottom: 20px; right: 20px; background: #fff; border: 1px solid #dfe1e5; border-radius: 12px; padding: 16px; box-shadow: 0 2px 10px rgba(0,0,0,.15); width: 300px; display: none; z-index: 200; }
+  .index-panel h3 { font-size: 0.9rem; margin-bottom: 10px; color: #202124; }
+  .index-panel input { width: 100%; padding: 8px 12px; border: 1px solid #dfe1e5; border-radius: 6px; font-size: 0.85rem; margin-bottom: 8px; outline: none; }
+  .btn-index { background: #1a73e8; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 0.85rem; width: 100%; }
+  .fab { position: fixed; bottom: 20px; right: 20px; width: 56px; height: 56px; background: #1a73e8; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.3); font-size: 1.4rem; color: #fff; z-index: 200; }
+
+  .no-results { text-align: center; padding: 60px 20px; color: #70757a; }
+  .no-results h2 { font-size: 1.2rem; font-weight: normal; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+
+<!-- INICIO -->
+<div class="home" id="home-page">
+  <div class="logo">
+    <span class="n">N</span><span class="e1">e</span><span class="x">x</span><span class="u">u</span><span class="s">s</span><span class="e2">S</span><span style="color:#4285f4">e</span><span style="color:#ea4335">a</span><span style="color:#fbbc04">r</span><span style="color:#34a853">c</span><span style="color:#4285f4">h</span><span class="ai">IA</span>
+  </div>
+  <div class="search-box">
+    <input class="search-input" id="home-input" type="text" placeholder="Busca cualquier cosa..." onkeydown="if(event.key==='Enter')doSearch()">
+    <span class="search-icon" onclick="doSearch()">🔍</span>
+  </div>
+  <div class="search-btns">
+    <button class="btn-search" onclick="doSearch()">Buscar con IA</button>
+    <button class="btn-search" onclick="doSearch(true)">Tengo suerte</button>
+  </div>
+  <div class="stats-home" id="home-stats">Cargando estadísticas...</div>
+</div>
+
+<!-- RESULTADOS -->
+<div class="results-page" id="results-page">
+  <div class="results-header">
+    <div class="results-logo" onclick="goHome()">
+      <span class="n">N</span><span class="e1">e</span><span class="x" style="color:#fbbc04">x</span><span class="u">u</span><span class="s" style="color:#34a853">s</span><span class="ai">IA</span>
+    </div>
+    <div class="results-search">
+      <input type="text" id="results-input" onkeydown="if(event.key==='Enter')doSearch()">
+    </div>
+  </div>
+  <div class="results-body">
+    <div class="tabs">
+      <div class="tab active">🌐 Todo</div>
+      <div class="tab">📰 Noticias</div>
+      <div class="tab">🖼️ Imágenes</div>
+    </div>
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <p>Buscando con IA...</p>
+    </div>
+    <div id="results-container"></div>
+  </div>
+</div>
+
+<!-- Botón indexar -->
+<div class="fab" onclick="toggleIndexPanel()" title="Indexar URL">+</div>
+<div class="index-panel" id="index-panel">
+  <h3>📥 Indexar nueva página</h3>
+  <input type="url" id="index-url" placeholder="https://ejemplo.com/pagina">
+  <button class="btn-index" onclick="indexUrl()">Indexar</button>
+  <div id="index-result" style="font-size:0.8rem;margin-top:8px;color:#34a853"></div>
+</div>
+
+<script>
+const API = 'http://localhost:8001';
+
+async function doSearch(lucky = false) {
+  const q = document.getElementById('home-input')?.value || document.getElementById('results-input')?.value;
+  if (!q?.trim()) return;
+
+  document.getElementById('home-page').style.display = 'none';
+  document.getElementById('results-page').style.display = 'block';
+  document.getElementById('results-input').value = q;
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('results-container').innerHTML = '';
+
+  try {
+    const res = await fetch(`${API}/api/search?q=${encodeURIComponent(q)}`);
+    const data = await res.json();
+    document.getElementById('loading').style.display = 'none';
+
+    if (lucky && data.results.length > 0) {
+      window.open(data.results[0].url, '_blank');
+      return;
+    }
+
+    renderResults(data);
+  } catch(e) {
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('results-container').innerHTML = `
+      <div class="no-results">
+        <h2>⚠️ No se pudo conectar con el servidor</h2>
+        <p>Asegúrate de que NexusSearch está corriendo en el puerto 8001</p>
+      </div>`;
+  }
+}
+
+function renderResults(data) {
+  let html = `<div class="results-count">Aproximadamente ${data.stats?.total || 0} resultados</div>`;
+
+  // Respuesta IA
+  if (data.ai_answer) {
+    html += `<div class="ai-box">
+      <div class="ai-badge">✨ Respuesta IA</div>
+      <div class="ai-text">${data.ai_answer}</div>
+    </div>`;
+  }
+
+  // Resultados
+  if (!data.results?.length) {
+    html += `<div class="no-results"><h2>Sin resultados para "${data.query}"</h2><p>Intenta con otras palabras</p></div>`;
+  } else {
+    data.results.forEach(r => {
+      const domain = r.domain || new URL(r.url || 'http://x').hostname;
+      const url = r.url || '#';
+      html += `
+        <div class="result">
+          <div class="result-url">
+            <div class="result-favicon">🌐</div>
+            <span class="result-domain">${domain}</span>
+          </div>
+          <a class="result-title" href="${url}" target="_blank">${r.title || url}</a>
+          <div class="result-desc">${r.description || 'Sin descripción disponible.'}</div>
+        </div>`;
+    });
+  }
+  document.getElementById('results-container').innerHTML = html;
+}
+
+function goHome() {
+  document.getElementById('results-page').style.display = 'none';
+  document.getElementById('home-page').style.display = 'flex';
+  document.getElementById('home-input').value = '';
+}
+
+function toggleIndexPanel() {
+  const panel = document.getElementById('index-panel');
+  panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+}
+
+async function indexUrl() {
+  const url = document.getElementById('index-url').value;
+  if (!url) return;
+  document.getElementById('index-result').textContent = 'Indexando...';
+  try {
+    const res = await fetch(`${API}/api/index`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({url})});
+    const data = await res.json();
+    document.getElementById('index-result').textContent = data.success ? `✅ ${data.title}` : `❌ ${data.error}`;
+  } catch(e) { document.getElementById('index-result').textContent = '❌ Error de conexión'; }
+}
+
+async function loadStats() {
+  try {
+    const res = await fetch(`${API}/api/stats`);
+    const s = await res.json();
+    document.getElementById('home-stats').textContent =
+      `${s.pages_indexed.toLocaleString()} páginas indexadas · ${s.domains} dominios · ${s.total_queries} búsquedas`;
+  } catch(e) {
+    document.getElementById('home-stats').textContent = 'Buscador con IA powered by NexusSearch';
+  }
+}
+
+document.getElementById('home-input').addEventListener('keydown', e => { if(e.key==='Enter') doSearch(); });
+loadStats();
+</script>
+</body>
+</html>
